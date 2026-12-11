@@ -83,3 +83,10 @@ because every sentence is templated from API fields and the tool log is shown ne
 - `.env.example` contains placeholders only.
 - Sample/fixture data is labeled in the file, the API response (`mode: "sample"`), the brief
   text, and a red UI banner.
+
+## Deploy (live demo)
+- **Vercel:** import this repo, set env `COINGECKO_API_KEY`, deploy — `api/` serverless
+  functions + `vercel.json` are included; the key stays server-side.
+- **Railway:** `railway.json` included; set `COINGECKO_API_KEY` in service variables.
+- **Render:** `render.yaml` blueprint included (free plan); set `COINGECKO_API_KEY`.
+- Static sample demo: https://rujekk.github.io/tailwatch/ (labeled offline sample).

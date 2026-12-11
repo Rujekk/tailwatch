@@ -16,7 +16,7 @@ to a logged CoinGecko API call.
 ## Links
 - GitHub repo: https://github.com/Rujekk/tailwatch
 - Live demo (labeled sample; live mode runs locally with your own key): https://rujekk.github.io/tailwatch/
-- Demo video (47s, live run): docs/demo.mp4 in repo — upload to YouTube and replace with link before submitting
+- Demo video (47s, live run): https://youtu.be/RsNgR2vBF38 (unlisted)
 
 ## Problem
 Solana wallets accumulate long-tail tokens — airdrops, memecoins, look-alike stables,
@@ -77,3 +77,40 @@ Without a key it still runs with a clearly labeled offline sample report
 ## Built during the hackathon
 Built 11–15 Dec 2026 for Long Tail. Live-verified against real Solana wallets
 with the Analyst API key on 11 Dec 2026.
+
+---
+
+## FINAL — paste-ready Superteam fields (11 Dec 2026)
+
+**Project title:** TailWatch — Solana long-tail risk sentinel agent
+
+**One-liner / short description:** Paste any Solana wallet; an agent investigates
+every long-tail token in it — contract authorities, holder concentration,
+liquidity, GT Score, PnL — cross-checks the chain over Solana RPC, and writes a
+cited risk brief where every number traces to a logged CoinGecko API call.
+
+**GitHub repo:** https://github.com/Rujekk/tailwatch
+
+**Live demo:** https://rujekk.github.io/tailwatch/ (labeled offline sample;
+full live mode: clone repo, set COINGECKO_API_KEY, `npm start` — zero
+dependencies, live in under a minute; one-click deploy configs for
+Vercel/Railway/Render included in repo)
+
+**Demo video:** https://youtu.be/RsNgR2vBF38
+
+**How CoinGecko API is used:** Server-side `pro-api.coingecko.com/api/v3` with
+`x-cg-pro-api-key` (never in browser): wallet balances (holdings/price/liquidity),
+token info (GT Score, mint/freeze authority, holders), top holders
+(concentration), wallet PnL. Every call is shown in the on-screen tool-call log;
+attribution in UI footer. Risk score is TailWatch's own transparent model over
+CoinGecko fields, labeled not-a-CoinGecko-rating.
+
+**Solana integration:** Any Solana mainnet wallet is the investigation target;
+direct JSON-RPC cross-check (`getBalance`, `getTokenAccountsByOwner` Token +
+Token-2022). Read-only: no connection, no signing.
+
+**Problem & solution:** (paste "Problem" + "What TailWatch does" sections above)
+
+**Remaining step for Tuan Raja:** login Superteam (Google syngnaniii@gmail.com),
+join Long Tail + AI Agents listing, paste fields above, submit before
+15 Dec 2026 23:59 UTC.
