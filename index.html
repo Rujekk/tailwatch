@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TailWatch — Solana long-tail risk sentinel</title>
+<style>
+  :root { --bg:#0b0f14; --card:#121922; --line:#1f2a38; --text:#e6edf3; --muted:#8b98a9;
+          --accent:#14f195; --warn:#ffb020; --danger:#ff5470; --caution:#ffd166; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:980px; margin:0 auto; padding:28px 18px 60px; }
+  header h1 { margin:0; font-size:30px; letter-spacing:-.5px; }
+  header h1 span { color:var(--accent); }
+  header p { color:var(--muted); margin:6px 0 22px; max-width:680px; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; }
+  input { flex:1; min-width:260px; background:var(--card); border:1px solid var(--line); color:var(--text);
+          border-radius:10px; padding:12px 14px; font-size:14px; font-family:ui-monospace,monospace; }
+  button { background:var(--accent); color:#04120a; border:0; border-radius:10px; padding:12px 18px;
+           font-weight:700; cursor:pointer; font-size:14px; }
+  button.ghost { background:transparent; color:var(--muted); border:1px solid var(--line); font-weight:600; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .banner { margin-top:16px; border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:10px 14px; font-size:13.5px; display:none; }
+  .banner.sample { border-color:var(--danger); color:var(--danger); font-weight:700; letter-spacing:.4px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin:20px 0; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .stat b { font-size:22px; display:block; }
+  .stat small { color:var(--muted); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin:14px 0; }
+  .card h2 { margin:0 0 10px; font-size:17px; }
+  .brief p { margin:6px 0; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th,td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .band { font-weight:800; font-size:12px; padding:2px 8px; border-radius:20px; white-space:nowrap; }
+  .DANGER { background:rgba(255,84,112,.15); color:var(--danger); }
+  .WATCH { background:rgba(255,176,32,.15); color:var(--warn); }
+  .CAUTION { background:rgba(255,209,102,.13); color:var(--caution); }
+  .CALM { background:rgba(20,241,149,.12); color:var(--accent); }
+  .reasons { color:var(--muted); font-size:12.5px; margin:4px 0 0; padding-left:16px; }
+  .mono { font-family:ui-monospace,monospace; font-size:12px; color:var(--muted); word-break:break-all; }
+  .log td { font-size:12.5px; }
+  .ok { color:var(--accent); } .fail { color:var(--danger); }
+  footer { color:var(--muted); font-size:12.5px; margin-top:28px; border-top:1px solid var(--line); padding-top:14px; }
+  a { color:var(--accent); }
+  .err { color:var(--danger); margin-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Tail<span>Watch</span></h1>
+    <p>A wallet-aware risk sentinel agent for Solana's long tail. Paste any Solana wallet: the agent pulls its
+       holdings, checks contract authorities, holder concentration, liquidity and trust scores, cross-checks the
+       chain directly, and writes a cited risk brief. Every number traces to a tool call in the log below.</p>
+  </header>
+
+  <div class="bar">
+    <input id="wallet" placeholder="Solana wallet address (e.g. 7xKz…)" autocomplete="off" spellcheck="false">
+    <button id="run">Investigate wallet</button>
+    <button id="sample" class="ghost">Load labeled sample</button>
+  </div>
+  <div id="nokey" class="banner">Live mode is off: the server has no <span class="mono">COINGECKO_API_KEY</span> yet.
+    Add it to <span class="mono">.env</span> (see <span class="mono">.env.example</span>) for live data, or explore the labeled sample report.</div>
+  <div id="sampleBanner" class="banner sample">SAMPLE REPORT — OFFLINE FIXTURE DATA, NOT LIVE</div>
+  <div id="err" class="err"></div>
+  <div id="out"></div>
+
+  <footer>
+    Market and on-chain data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>.
+    Risk scores are TailWatch's own model computed from CoinGecko fields — not a CoinGecko rating, and not financial advice.
+    Read-only: TailWatch never signs transactions or touches funds.
+  </footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt$ = (n) => n === null || n === undefined ? "—" : "$" + Math.round(n).toLocaleString("en-US");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+$("nokey").style.display = "block";
+
+async function run(sample) {
+  $("run").disabled = $("sample").disabled = true;
+  $("error").style.display = "none";
+  try {
+    if (!sample) throw new Error("Static demo: live investigations need the server + your own CoinGecko API key (see github.com/Rujekk/tailwatch). Load the labeled sample instead.");
+    const r = await (await fetch("sample-report.json")).json();
+    render(r);
+  } catch (e) {
+    $("error").textContent = e.message;
+    $("error").style.display = "block";
+  } finally {
+    $("run").disabled = $("sample").disabled = false;
+  }
+}
+$("run").onclick = () => run(false);
+$("sample").onclick = () => run(true);
+$("wallet").addEventListener("keydown", (e) => { if (e.key === "Enter") run(false); });
+
+function render(r) {
+  $("sampleBanner").style.display = r.mode === "sample" ? "block" : "none";
+  const s = r.summary;
+  const rows = r.holdings.map(h => `
+    <tr>
+      <td><b>${esc(h.symbol ?? "Unknown")}</b><br><span class="mono">${esc(h.address ?? "")}</span>
+        ${h.risk.reasons.length ? `<ul class="reasons">${h.risk.reasons.map(x => `<li>+${x.pts} — ${esc(x.text)}</li>`).join("")}</ul>` : ""}
+      </td>
+      <td>${fmt$(h.valueUsd)}${h.change24hPct !== null && h.change24hPct !== undefined ? `<br><small>${h.change24hPct.toFixed(1)}% 24h</small>` : ""}</td>
+      <td>${h.gtScore != null ? Math.round(h.gtScore) : "—"}</td>
+      <td>${h.top10Pct !== null && h.top10Pct !== undefined ? h.top10Pct.toFixed(1) + "%" : "—"}</td>
+      <td>${fmt$(h.liquidityUsd)}</td>
+      <td><span class="band ${h.risk.band}">${h.risk.band} ${h.risk.score}</span><br><small>${esc(h.risk.action)}</small></td>
+    </tr>`).join("");
+  const log = r.toolLog.map(l => `
+    <tr><td class="${l.ok ? "ok" : "fail"}">${l.ok ? "✓" : "✗"}</td>
+        <td class="mono">${esc(l.tool)}</td><td class="mono">${esc(l.endpoint)}</td>
+        <td>${l.ms} ms</td><td class="mono">${esc(l.at)}</td></tr>`).join("");
+  const decisions = (r.decisionLog ?? []).map(d => `
+    <tr><td class="mono">${esc(d.at)}</td><td>${esc(d.mode)}</td>
+        <td class="mono">${esc(d.wallet.slice(0,4))}…${esc(d.wallet.slice(-4))}</td>
+        <td>${d.danger} danger · ${d.watch} watch · ${d.atRiskPct}% at risk</td></tr>`).join("");
+
+  $("out").innerHTML = `
+    <div class="grid">
+      <div class="stat"><b>${fmt$(s.totalValueUsd)}</b><small>valued holdings (${s.valuedCount} tokens)</small></div>
+      <div class="stat"><b>${s.dangerCount} / ${s.watchCount}</b><small>DANGER / WATCH holdings</small></div>
+      <div class="stat"><b>${s.atRiskPct.toFixed(1)}%</b><small>of value in WATCH+DANGER (${fmt$(s.atRiskValueUsd)})</small></div>
+      <div class="stat"><b>${r.onchain ? r.onchain.solBalance.toFixed(3) + " SOL" : "—"}</b>
+        <small>on-chain cross-check${r.onchain ? ` · ${r.onchain.nonzeroMints} non-zero mints` : ""}</small></div>
+    </div>
+    <div class="card brief"><h2>Agent brief</h2>${r.brief.map(p => `<p>${esc(p)}</p>`).join("")}
+      <p class="mono">Generated ${esc(r.generatedAt)} · mode: ${esc(r.mode)} · data: CoinGecko API + Solana RPC</p></div>
+    <div class="card"><h2>Holdings by risk</h2>
+      <table><tr><th>Token</th><th>Value</th><th>GT Score</th><th>Top-10 holders</th><th>Liquidity</th><th>TailWatch risk</th></tr>${rows}</table></div>
+    <div class="card"><h2>Tool-call log (citations)</h2>
+      <table class="log"><tr><th></th><th>Tool</th><th>Endpoint</th><th>Time</th><th>At</th></tr>${log}</table></div>
+    <div class="card"><h2>Decision log</h2>
+      <table class="log"><tr><th>At</th><th>Mode</th><th>Wallet</th><th>Outcome</th></tr>${decisions}</table></div>`;
+}
+</script>
+</body>
+</html>
