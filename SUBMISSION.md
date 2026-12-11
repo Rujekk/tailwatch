@@ -15,8 +15,8 @@ to a logged CoinGecko API call.
 
 ## Links
 - GitHub repo: https://github.com/Rujekk/tailwatch
-- Live demo: <DEPLOY_URL — fill after deploy>
-- Demo video (≤3 min): <VIDEO_URL — fill after upload>
+- Live demo (labeled sample; live mode runs locally with your own key): https://rujekk.github.io/tailwatch/
+- Demo video (47s, live run): docs/demo.mp4 in repo — upload to YouTube and replace with link before submitting
 
 ## Problem
 Solana wallets accumulate long-tail tokens — airdrops, memecoins, look-alike stables,
